@@ -4,7 +4,9 @@ A 3D grand-strategy sandbox in the spirit of *Hearts of Iron* and *Crusader King
 
 ## ▶ How to play (download)
 
-1. Download **`Sovereign-macOS.zip`** or **`Sovereign-Windows.zip`** from the [Releases](../../releases) page. The same zips are also in the `dist/` folder.
+1. Download the zip for your system:
+   - 🍎 **macOS:** [Sovereign-macOS.zip](https://github.com/raygunsinewave-oss/milk/raw/main/dist/Sovereign-macOS.zip)
+   - 🪟 **Windows:** [Sovereign-Windows.zip](https://github.com/raygunsinewave-oss/milk/raw/main/dist/Sovereign-Windows.zip)
 2. Unzip it.
 3. **Windows:** double-click **`Play Sovereign.bat`**. It opens in Edge or Chrome app mode, or in your default browser.
    **macOS:** double-click **`Play Sovereign.command`**. The first time, macOS may warn that it's from an unidentified developer. If so, right-click the file → **Open** → **Open**. You can also just double-click **`index.html`** in Safari, Chrome or Edge.
