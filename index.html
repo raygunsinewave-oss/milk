@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SOVEREIGN — Grand Strategy of Nations</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="mapWrap"></div>
+<div id="vignette"></div>
+<div id="flash"></div>
+
+<div id="loading"><div class="title" style="font-size:38px">SOVEREIGN</div><div class="bar"><div id="loadBar"></div></div><div id="loadMsg">Initializing…</div></div>
+
+<div id="menu" class="screen hidden">
+ <div class="menuBox">
+  <h1 class="title">SOVEREIGN</h1>
+  <div class="subtitle">GRAND STRATEGY OF NATIONS · 3000 BC — TODAY</div>
+  <button class="mbtn" id="btnNew">New Game</button>
+  <button class="mbtn" id="btnContinue">Continue</button>
+  <button class="mbtn" id="btnLoad">Load Game</button>
+  <button class="mbtn" id="btnSettingsM">Settings</button>
+  <button class="mbtn" id="btnHelp">How to Play</button>
+  <button class="mbtn" id="btnQuit">Quit</button>
+  <div class="hint" style="margin-top:16px">Real leaders & data current to late November 2026. Music: public-domain classical scores performed live by the built-in synthesizer, or load your own tracks.</div>
+ </div>
+</div>
+
+<div id="scenarioScreen" class="setup hidden">
+ <div class="scList" id="scList"></div>
+ <div class="scDetail" id="scDetail"></div>
+</div>
+<div id="countryScreen" class="setup hidden">
+ <div class="csHead"><h3>Choose Your Nation</h3><input class="search" id="cSearch" placeholder="Search countries, leaders, armed groups…"><div class="row" style="margin-top:6px"><label class="dim"><input type="checkbox" id="cNSA"> Show non-state actors</label><span class="sp"></span><select id="cSort"><option value="gdp">Sort: GDP</option><option value="pop">Population</option><option value="mil">Military</option><option value="name">Name</option></select></div></div>
+ <div class="cList" id="cList"></div>
+ <div class="csFoot" id="cFoot"></div>
+</div>
+
+<div id="hud" class="hidden">
+ <div id="topbar">
+  <img id="tbFlag" data-tip="Your nation — open Government">
+  <div id="tbName"></div>
+  <div id="tbStats" class="row" style="gap:4px"></div>
+  <div id="tbRight">
+   <span id="pauseInd">PAUSED</span>
+   <button class="btn spd" data-spd="0" data-tip="Pause (Space)">⏸</button>
+   <button class="btn spd" data-spd="1">1</button><button class="btn spd" data-spd="2">2</button><button class="btn spd" data-spd="3">3</button><button class="btn spd" data-spd="4">4</button><button class="btn spd" data-spd="5">5</button>
+   <div id="dateBox"></div>
+   <button class="btn" id="btnMenu" data-tip="Menu (Esc)">☰</button>
+  </div>
+ </div>
+ <div id="leftnav"></div>
+ <div id="panel" class="hidden"></div>
+ <div id="rightpanel" class="hidden"></div>
+ <div id="outliner"></div>
+ <div id="bottombar">
+  <canvas id="minimap" width="276" height="138"></canvas>
+  <div id="mapmodes"></div>
+  <div id="tickerBox">
+   <div id="unitBar" class="hidden"></div>
+   <div id="nowPlaying"><button class="btn sm" id="musPrev">⏮</button><button class="btn sm" id="musNext">⏭</button><span id="npText">♫</span></div>
+   <div id="ticker"><span class="tk" id="tk"></span></div>
+  </div>
+ </div>
+ <div id="toasts"></div>
+</div>
+<div id="modal" class="hidden"></div>
+<div id="console" class="hidden"><div id="conOut"></div><input id="conIn" placeholder="Type a cheat command — 'help' for list"></div>
+<div id="tooltip" class="hidden"></div>
+<input type="file" id="musicFiles" accept="audio/*" multiple class="hidden">
+<input type="file" id="loadFile" accept=".json,.sov" class="hidden">
+
+<script src="lib/three.min.js"></script>
+<script src="data/geo.js"></script>
+<script src="data/countries.js"></script>
+<script src="data/history.js"></script>
+<script src="data/culture.js"></script>
+<script src="data/corps.js"></script>
+<script src="js/core.js"></script>
+<script src="js/mapgen.js"></script>
+<script src="js/portrait.js"></script>
+<script src="js/world.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/events.js"></script>
+<script src="js/render.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/panels.js"></script>
+<script src="js/cheats.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

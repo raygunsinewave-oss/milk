@@ -1,0 +1,7 @@
+SOVEREIGN — third-party components
+- three.js (lib/three.min.js) — MIT License, Copyright 2010-2026 three.js authors (see lib/THREE_LICENSE)
+- Country flag SVGs (data/flags) — "flag-icons" by Panayiotis Lipiridis, MIT License (see data/flags/LICENSE)
+- World country borders (data/geo.js) — derived from johan/world.geo.json (Natural Earth data), released into the public domain (Unlicense)
+- Music: all bundled pieces are public-domain compositions (Beethoven, Pachelbel, Mozart, Haydn, Grieg, Holst, Bach, Chopin) re-synthesized live by the game's own synthesizer. No recordings are included. Use "Load my own music" to play your own audio files locally.
+- Leader portraits are procedurally generated illustrations, not likenesses.
+Game code: original work.

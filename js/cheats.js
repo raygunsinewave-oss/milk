@@ -1,0 +1,106 @@
+'use strict';
+// ======================= CHEAT MENU & CONSOLE =======================
+const CHEATS={};window.CHEATS=CHEATS;
+const PC=()=>G.countries[G.player];
+const tog=k=>{G.cheats[k]=!G.cheats[k];UI.toast(`${k}: ${G.cheats[k]?'ON':'OFF'}`,'info');};
+CHEATS.list=[
+ // [category, id, label, fn, isToggle]
+ ['💰 Economy','money100',' +$100 Billion',()=>{PC().treasury+=100;}],
+ ['💰 Economy','money1t',' +$1 Trillion',()=>{PC().treasury+=1000;}],
+ ['💰 Economy','money10t',' +$10 Trillion',()=>{PC().treasury+=10000;}],
+ ['💰 Economy','infiniteMoney','♾ Infinite money',()=>tog('infiniteMoney'),true],
+ ['💰 Economy','clearDebt','Erase national debt',()=>{PC().debt=0;}],
+ ['💰 Economy','growthBoost','📈 +8% GDP growth',()=>tog('growthBoost'),true],
+ ['💰 Economy','doubleGDP','Double GDP instantly',()=>{for(const id of PC()._prov)G.provinces[id].gdp*=2;}],
+ ['💰 Economy','zeroInfl','Zero inflation & unemployment',()=>{PC().inflation=0;PC().unemployment=0.02;}],
+ ['💰 Economy','factories','+50 civ & mil factories',()=>{PC().civFactories+=50;PC().milFactories+=50;}],
+ ['⚖ Politics','maxStability','Max stability/approval (locked)',()=>tog('maxStability'),true],
+ ['⚖ Politics','noRevolts','No coups / civil wars',()=>tog('noRevolts'),true],
+ ['⚖ Politics','legit','Max legitimacy',()=>{PC().legitimacy=100;PC().corruption=0;}],
+ ['⚖ Politics','immortal','♾ Immortal leader',()=>tog('immortal'),true],
+ ['⚖ Politics','young','Make leader 30 years old',()=>{PC().leader.age=30;PC().leader.health=100;}],
+ ['⚖ Politics','superLeader','All leader skills 20',()=>{const s=PC().leader.skills;for(const k in s)s[k]=20;}],
+ ['⚖ Politics','noEvents','Disable random events',()=>tog('noEvents'),true],
+ ['⚖ Politics','winElection','Win next election (landslide)',()=>{PC().approval=95;PC().stability=95;}],
+ ['🎖 Military','manpower','+10 million manpower',()=>{PC().manpower+=10000;}],
+ ['🎖 Military','infiniteManpower','♾ Infinite manpower',()=>tog('infiniteManpower'),true],
+ ['🎖 Military','instantBuild','⚡ Instant construction & recruitment',()=>tog('instantBuild'),true],
+ ['🎖 Military','godCombat','💪 God-mode combat (×20)',()=>tog('godCombat'),true],
+ ['🎖 Military','noLosses','No casualties',()=>tog('noLosses'),true],
+ ['🎖 Military','fastMove','🏃 8× movement speed',()=>tog('fastMove'),true],
+ ['🎖 Military','spawnArmy','Spawn 10 armored divisions (click)',()=>UI.targetMode('Spawn army',id=>{for(let i=0;i<10;i++)createUnit(G,G.player,i%2?'arm':'mec',id);UI.toast('Army spawned','good');})],
+ ['🎖 Military','spawnAny','Spawn units anywhere (multi-click)',()=>UI.targetMode('Spawn infantry (Esc to stop)',id=>{for(let i=0;i<3;i++)createUnit(G,G.player,'inf',id);},true)],
+ ['🎖 Military','healAll','Heal & max-org all units',()=>{G.units.forEach(u=>{if(u.owner===G.player){u.str=u.maxStr;u.org=1;u.exp=1;}});}],
+ ['🎖 Military','teleport','Teleport selected units (click)',()=>UI.targetMode('Teleport destination',id=>{UI.sel.units.forEach(u=>{u.prov=id;u.path=[];});})],
+ ['🎖 Military','killEnemy','Destroy all enemy units',()=>{const e=enemiesOf(G,G.player);G.units=G.units.filter(u=>!e.has(u.owner));}],
+ ['☢ Nuclear','nukes10','+10 nukes',()=>{PC().nukes+=10;PC().nukeProgram=100;PC().tech.nuclear=Math.max(PC().tech.nuclear,5);}],
+ ['☢ Nuclear','nukes1000','+1000 nukes',()=>{PC().nukes+=1000;PC().nukeProgram=100;PC().tech.nuclear=Math.max(PC().tech.nuclear,5);}],
+ ['☢ Nuclear','infiniteNukes','♾ Infinite nukes',()=>{tog('infiniteNukes');PC().nukeProgram=100;}],
+ ['☢ Nuclear','nukeShield','🛡 Perfect missile shield',()=>tog('nukeShield'),true],
+ ['☢ Nuclear','winter','Toggle nuclear winter',()=>{G.nukesDetonated=G.nukesDetonated>60?0:300;}],
+ ['☢ Nuclear','cleanFallout','Clean all fallout',()=>{G.provinces.forEach(p=>{if(p)p.fallout=0;});G.dirtyMap=true;}],
+ ['☢ Nuclear','armageddon','☠ Global thermonuclear war (AI)',()=>{UI.confirm('Armageddon?','Every nuclear power launches at its enemies.',()=>{for(const t in G.countries){const c=G.countries[t];if(!c.alive||!c.nukes||t===G.player)continue;const foes=Object.keys(c.relations).filter(o=>c.relations[o]<-80&&G.countries[o]&&G.countries[o].alive);for(const f of foes.slice(0,2)){const p=G.countries[f]._prov.map(i=>G.provinces[i]).sort((a,b)=>b.pop-a.pop)[0];if(p)setTimeout(()=>launchNuke(G,t,p.id,1),Math.random()*8000);}}},'☠');}],
+ ['🌐 Diplomacy','forcePeace','All demands accepted',()=>tog('forcePeace'),true],
+ ['🌐 Diplomacy','loveMe','Everyone loves you (+200)',()=>{for(const t in G.countries){rel(G,G.player,t,200);}}],
+ ['🌐 Diplomacy','hateMe','Everyone hates you (−200)',()=>{for(const t in G.countries){rel(G,G.player,t,-200);}}],
+ ['🌐 Diplomacy','whitePeace','White peace in all your wars',()=>{for(const w of warsOf(G,G.player).slice())makePeace(G,w,w.att.includes(G.player)?'att':'def',{white:true});}],
+ ['🌐 Diplomacy','winWars','Win all wars (annex occupied)',()=>{for(const w of warsOf(G,G.player).slice()){const side=w.att.includes(G.player)?'att':'def';const foes=side==='att'?w.def:w.att;const annex=G.provinces.filter(p=>p&&foes.includes(p.owner)).map(p=>p.id);makePeace(G,w,side,{annex});}}],
+ ['🌐 Diplomacy','annexClick','Annex country (click)',()=>UI.targetMode('Annex nation',id=>{const t=G.provinces[id].owner;if(!t||t===G.player)return;for(const p of G.provinces)if(p&&p.owner===t){p.owner=G.player;p.ctrl=G.player;}for(const u of G.units)if(u.owner===t)u.owner=G.player;G.dirtyMap=true;recomputeAll(G);UI.toast('Annexed!','good');})],
+ ['🌐 Diplomacy','annexProv','Annex provinces (multi-click)',()=>UI.targetMode('Take province (Esc to stop)',id=>{const p=G.provinces[id];p.owner=G.player;p.ctrl=G.player;G.dirtyMap=true;recomputeAll(G);},true)],
+ ['🌐 Diplomacy','annexWorld','👑 Annex the entire world',()=>UI.confirm('World conquest?','Annex every nation on Earth.',()=>{for(const p of G.provinces)if(p&&p.owner){p.owner=G.player;p.ctrl=G.player;}G.wars=[];for(const u of G.units)u.owner=G.player;G.dirtyMap=true;recomputeAll(G);UI.toast('You rule the world.','good');})],
+ ['🌐 Diplomacy','puppetAll','Make all neighbours puppets',()=>{const n=new Set();for(const id of PC()._prov)for(const x of G.provinces[id].neigh){const o=G.provinces[x].owner;if(o&&o!==G.player)n.add(o);}n.forEach(t=>G.countries[t].puppetOf=G.player);G.dirtyMap=true;}],
+ ['🌐 Diplomacy','tagSwitch','🎭 Play as another nation (click)',()=>UI.targetMode('Switch to nation',id=>{const t=G.provinces[id].owner;if(t)switchTag(G,t);})],
+ ['🌐 Diplomacy','forceWar','Force two AIs into war (click 2)',()=>{let first=null;UI.targetMode('Pick aggressor, then target',id=>{const t=G.provinces[id].owner;if(!t)return;if(!first){first=t;UI.toast('Now pick the target','info');}else{startWar(G,first,t);UI.target=null;$('targetBanner')&&$('targetBanner').remove();}},true);}],
+ ['🔬 Research','research10','10× research speed',()=>tog('research10'),true],
+ ['🔬 Research','maxTech','Max all technology (level 12)',()=>{for(const k in TECHS)PC().tech[k]=12;}],
+ ['🔬 Research','modernTech','Jump to modern tech (level 9.5)',()=>{for(const k in TECHS)PC().tech[k]=Math.max(PC().tech[k],9.5);}],
+ ['🔬 Research','spyGod','100% spy success',()=>tog('spyGod'),true],
+ ['🌍 World','revolution','Trigger revolution in a country (click)',()=>UI.targetMode('Revolution target',id=>{const t=G.countries[G.provinces[id].owner];if(t){t.stability=5;SIM.civilWar(G,t);}})],
+ ['🌍 World','coupClick','Trigger coup (click)',()=>UI.targetMode('Coup target',id=>{const t=G.countries[G.provinces[id].owner];if(t)SIM.coup(G,t);})],
+ ['🌍 World','killLeader','Leader of target dies of old age (click)',()=>UI.targetMode('Target nation',id=>{const t=G.countries[G.provinces[id].owner];if(t)SIM.leaderDies(G,t);})],
+ ['🌍 World','disaster','Spawn natural disaster (click)',()=>UI.targetMode('Disaster location',id=>{const p=G.provinces[id];p.pop*=0.9;p.gdp*=0.85;p.dmg=1;news(G,`🌋 Catastrophic disaster strikes ${p.name}!`,'dead',id);for(let i=0;i<60;i++)R.spark(p.lon,R.heightAt(p.lon,p.lat)+0.1,-p.lat,(Math.random()-0.5),Math.random(),(Math.random()-0.5),1.5,[1,0.4,0.1]);})],
+ ['🌍 World','meteor','☄ Meteor strike (click)',()=>UI.targetMode('Impact site',id=>{const p=G.provinces[id];R.fxDetonate(new THREE.Vector3(p.lon,R.heightAt(p.lon,p.lat),-p.lat),5);p.pop*=0.2;p.gdp*=0.2;p.fallout=0.3;for(const n of p.neigh)G.provinces[n].pop*=0.8;news(G,`☄ A meteor obliterates ${p.name}!`,'dead',id);G.dirtyMap=true;})],
+ ['🌍 World','pandemic','🦠 Global pandemic',()=>{for(const p of G.provinces)if(p){p.pop*=0.98;p.gdp*=0.95;}news(G,'🦠 A deadly pandemic sweeps the globe.','dead');}],
+ ['🌍 World','freezeAI','Freeze AI (no AI actions)',()=>{G.aiFrozen=!G.aiFrozen;if(G.aiFrozen){AI._m=AI.monthly;AI._d=AI.daily;AI.monthly=()=>{};AI.daily=()=>{};}else{AI.monthly=AI._m;AI.daily=AI._d;}UI.toast('AI '+(G.aiFrozen?'frozen':'active'),'info');}],
+ ['🌍 World','berserk','😈 Berserk AI (everyone aggressive)',()=>{for(const t in G.countries)G.countries[t].aiPersonality.aggr=1;G.difficulty=2;}],
+ ['🌍 World','pacifist','😇 Pacifist AI',()=>{for(const t in G.countries)G.countries[t].aiPersonality.aggr=0;G.difficulty=0;}],
+ ['🌍 World','removeRebels','Remove all rebels & insurgents',()=>{for(const t in G.countries){const c=G.countries[t];if((c.isNSA||c.isRebel)&&c.alive){const host=c.host&&G.countries[c.host]?c.host:null;for(const p of G.provinces)if(p&&p.owner===t){p.owner=host||p.core||null;p.ctrl=p.owner;}SIM.killCountry(G,c);}}recomputeAll(G);G.dirtyMap=true;}],
+ ['🌍 World','skipYear','⏩ Skip 1 year',()=>{UI.toast('Simulating a year…','info');setTimeout(()=>{SIM.advance(G,24*365);UI.refreshAll();},30);}],
+ ['🌍 World','skipMonth','⏩ Skip 1 month',()=>{SIM.advance(G,24*30);UI.refreshAll();}],
+ ['🌍 World','setYear','📅 Set year…',()=>{const y=prompt('Set year (negative for BC):',G.date.y);if(y!==null&&!isNaN(+y)&&+y!==0){G.date.y=+y;UI.updateTop();}}],
+ ['🌍 World','fireEvent','📜 Fire random event',()=>{const pool=EVENTS.list.filter(e=>{try{return e.cond(PC());}catch(x){return false;}});if(pool.length)EVENTS.fire(U.pick(pool).id);}],
+];
+CHEATS.panel=function(){if(!G.cheatsEnabled)return UI.ph('Cheat Menu')+`<div class="sec"><p>Cheats are disabled for this campaign. Enabling them is permanent for this save.</p><button class="btn gold" data-act="enableCheats">Enable cheats</button></div>`;
+ const cats={};for(const c of CHEATS.list)(cats[c[0]]=cats[c[0]]||[]).push(c);
+ let h=UI.ph('🎮 Cheat Menu')+`<div class="sec"><p class="hint">Press <b>\`</b> for the cheat console. Toggles show ✔ when active.</p></div>`;
+ for(const k in cats)h+=`<div class="sec"><h3>${k}</h3><div class="cheatGrid">${cats[k].map(c=>`<button class="btn sm ${c[4]&&G.cheats[c[1]]?'on':''}" data-cheat="${c[1]}">${c[4]&&G.cheats[c[1]]?'✔ ':''}${c[2]}</button>`).join('')}</div></div>`;
+ return h;};
+CHEATS.bind=function(el){el.querySelectorAll('[data-cheat]').forEach(b=>b.onclick=()=>{const c=CHEATS.list.find(x=>x[1]===b.dataset.cheat);c[3]();recomputeAll(G);UI.refreshAll();});const en=el.querySelector('[data-act=enableCheats]');if(en)en.onclick=()=>{G.cheatsEnabled=true;UI.renderPanel();};};
+ACT.enableCheats=()=>{G.cheatsEnabled=true;UI.renderPanel();};
+CHEATS.toggleConsole=function(){const c=$('console');c.classList.toggle('hidden');if(!c.classList.contains('hidden')){$('conIn').focus();if(!$('conOut').textContent)CHEATS.print('SOVEREIGN developer console. Type "help".');}};
+CHEATS.print=function(s){const o=$('conOut');o.textContent+=s+'\n';o.scrollTop=o.scrollHeight;};
+CHEATS.cmds={
+ help:()=>'Commands: money <B>, debt0, manpower <k>, nukes <n>, tag <ISO3>, annex <ISO3>, war <ISO3>, peace, research, tech <level>, stability, godmode, instant, fast, infnukes, shield, year <y>, spawn <type> <n>, kill <ISO3>, coup <ISO3>, revolt <ISO3>, nuke <ISO3>, relations <ISO3> <v>, list, speed <n>, skip <days>, leader <name>, age <n>, gov <CODE>, winter, cleanup',
+ money:a=>{PC().treasury+=+a[0]||100;return 'Treasury: '+U.money(PC().treasury);},debt0:()=>{PC().debt=0;return 'Debt cleared';},
+ manpower:a=>{PC().manpower+=+a[0]||1000;return 'OK';},nukes:a=>{PC().nukes+=+a[0]||10;PC().nukeProgram=100;PC().tech.nuclear=Math.max(5,PC().tech.nuclear);return 'Warheads: '+PC().nukes;},
+ tag:a=>{const t=(a[0]||'').toUpperCase();if(!G.countries[t])return 'Unknown tag';switchTag(G,t);return 'Now playing '+G.countries[t].name;},
+ annex:a=>{const t=(a[0]||'').toUpperCase();if(!G.countries[t])return 'Unknown';for(const p of G.provinces)if(p&&p.owner===t){p.owner=G.player;p.ctrl=G.player;}for(const u of G.units)if(u.owner===t)u.owner=G.player;G.dirtyMap=true;recomputeAll(G);return 'Annexed '+t;},
+ war:a=>{const t=(a[0]||'').toUpperCase();if(!G.countries[t])return 'Unknown';startWar(G,G.player,t);return 'War declared';},
+ peace:()=>{for(const w of warsOf(G,G.player).slice())makePeace(G,w,'att',{white:true});return 'Peace';},
+ research:()=>{for(const k in TECHS)PC().tech[k]+=1;return 'All techs +1';},tech:a=>{for(const k in TECHS)PC().tech[k]=+a[0]||9;return 'Tech set';},
+ stability:()=>{PC().stability=100;PC().approval=100;return 'OK';},godmode:()=>{tog('godCombat');tog('noLosses');return 'God mode toggled';},
+ instant:()=>{tog('instantBuild');return '';},fast:()=>{tog('fastMove');return '';},infnukes:()=>{tog('infiniteNukes');return '';},shield:()=>{tog('nukeShield');return '';},
+ year:a=>{G.date.y=+a[0]||G.date.y;return 'Year '+G.date.y;},
+ spawn:a=>{const t=a[0]||'inf';if(!UNIT_TYPES[t])return 'Types: '+Object.keys(UNIT_TYPES).join(', ');for(let i=0;i<(+a[1]||1);i++)createUnit(G,G.player,t,PC().capital);return 'Spawned';},
+ kill:a=>{const t=G.countries[(a[0]||'').toUpperCase()];if(!t)return 'Unknown';G.units=G.units.filter(u=>u.owner!==t.tag);return 'Army of '+t.name+' destroyed';},
+ coup:a=>{const t=G.countries[(a[0]||'').toUpperCase()];if(!t)return 'Unknown';SIM.coup(G,t);return 'Coup!';},revolt:a=>{const t=G.countries[(a[0]||'').toUpperCase()];if(!t)return 'Unknown';SIM.civilWar(G,t);return 'Civil war!';},
+ nuke:a=>{const t=G.countries[(a[0]||'').toUpperCase()];if(!t)return 'Unknown';const p=G.provinces[t.capital];if(PC().nukes<1)PC().nukes=1;launchNuke(G,G.player,p.id,1);return 'Launched at '+p.name;},
+ relations:a=>{const t=(a[0]||'').toUpperCase();if(!G.countries[t])return 'Unknown';rel(G,G.player,t,+a[1]||0);return 'OK';},
+ list:()=>Object.values(G.countries).filter(c=>c.alive).map(c=>c.tag+' '+c.name).join('\n'),
+ speed:a=>{UI.SPEEDS[5]=144*(+a[0]||1);UI.setSpeed(5);return 'Max speed ×'+(+a[0]||1);},
+ skip:a=>{SIM.advance(G,24*(+a[0]||30));UI.refreshAll();return 'Skipped';},
+ leader:a=>{PC().leader.name=a.join(' ')||PC().leader.name;UI.refreshAll();return 'Renamed';},age:a=>{PC().leader.age=+a[0]||40;return 'OK';},
+ gov:a=>{const g=(a[0]||'').toUpperCase();if(!GOVS[g])return 'Codes: '+Object.keys(GOVS).join(' ');PC().gov=g;recomputeAll(G);return GOVS[g].name;},
+ winter:()=>{G.nukesDetonated=300;return 'Nuclear winter';},cleanup:()=>{G.provinces.forEach(p=>{if(p)p.fallout=0;});G.nukesDetonated=0;G.dirtyMap=true;return 'Clean';},
+};
+document.addEventListener('DOMContentLoaded',()=>{const i=$('conIn');if(!i)return;i.addEventListener('keydown',e=>{if(e.key==='Enter'){const s=i.value.trim();i.value='';if(!s)return;CHEATS.print('> '+s);if(!G||!G.player){CHEATS.print('Start a game first.');return;}G.cheatsEnabled=true;const [cmd,...args]=s.split(/\s+/);const f=CHEATS.cmds[cmd.toLowerCase()];try{CHEATS.print(f?String(f(args)||'OK'):'Unknown command. Type help.');}catch(x){CHEATS.print('Error: '+x.message);}recomputeAll(G);UI.refreshAll();}if(e.key==='`'||e.key==='Escape'){e.preventDefault();CHEATS.toggleConsole();}});});
